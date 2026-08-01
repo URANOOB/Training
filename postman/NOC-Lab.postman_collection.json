@@ -1,0 +1,45 @@
+{
+  "info": {"name":"NOC Operations Training Lab","schema":"https://schema.getpostman.com/json/collection/v2.1.0/collection.json","description":"Fictional, local ParcelFlow training collection. Run Authentication/Login first."},
+  "variable": [{"key":"baseUrl","value":"http://localhost:8000"}],
+  "item": [
+    {"name":"Authentication","item":[
+      {"name":"Login (save token)","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"url":"{{baseUrl}}/api/v1/auth/login","body":{"mode":"raw","raw":"{\n  \"email\": \"{{supportEmail}}\",\n  \"password\": \"{{supportPassword}}\"\n}"}},"event":[{"listen":"test","script":{"exec":["pm.test('200 and token', () => pm.response.to.have.status(200));","pm.environment.set('token', pm.response.json().access_token);","pm.test('request id exists', () => pm.response.headers.has('X-Request-ID')); "]}}]},
+      {"name":"Who am I","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{baseUrl}}/api/v1/auth/me"}}
+    ]},
+    {"name":"Warehouses","item":[
+      {"name":"List warehouses","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{baseUrl}}/api/v1/warehouses"}},
+      {"name":"Warehouse health","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{baseUrl}}/api/v1/warehouses/2/health"}}
+    ]},
+    {"name":"Drivers","item":[
+      {"name":"List active drivers","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{baseUrl}}/api/v1/drivers?status=active&limit=10"}},
+      {"name":"Update driver status (admin only)","request":{"method":"PATCH","header":[{"key":"Authorization","value":"Bearer {{token}}"},{"key":"Content-Type","value":"application/json"}],"url":"{{baseUrl}}/api/v1/drivers/1/status","body":{"mode":"raw","raw":"{\"status\":\"inactive\"}"}}}
+    ]},
+    {"name":"Routes","item":[
+      {"name":"List routes","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{baseUrl}}/api/v1/routes?warehouse_id=1&limit=10"}},
+      {"name":"Route deliveries","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{baseUrl}}/api/v1/routes/1/deliveries"}}
+    ]},
+    {"name":"Deliveries","item":[
+      {"name":"List deliveries","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{baseUrl}}/api/v1/deliveries?status=pending&limit=10"}},
+      {"name":"Get delivery with request id","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{token}}"},{"key":"X-Request-ID","value":"postman-investigation-001"}],"url":"{{baseUrl}}/api/v1/deliveries/1"},"event":[{"listen":"test","script":{"exec":["pm.test('request ID is echoed', () => pm.response.headers.get('X-Request-ID') === 'postman-investigation-001');"]}}]},
+      {"name":"Complete delivery","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{token}}"},{"key":"Content-Type","value":"application/json"}],"url":"{{baseUrl}}/api/v1/deliveries/1/complete","body":{"mode":"raw","raw":"{\"latitude\":35.1,\"longitude\":-96.1,\"photo_url\":\"https://training.invalid/proof.jpg\",\"signature_name\":\"Training Recipient\"}"}}},
+      {"name":"Delivery events","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{baseUrl}}/api/v1/deliveries/1/events"}}
+    ]},
+    {"name":"Analytics","item":[
+      {"name":"Operational summary","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{baseUrl}}/api/v1/analytics/summary"}},
+      {"name":"Warehouse performance","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{baseUrl}}/api/v1/analytics/warehouses"}}
+    ]},
+    {"name":"Incident Scenarios","item":[
+      {"name":"List scenarios","request":{"method":"GET","header":[{"key":"X-Lab-Admin-Key","value":"{{labAdminKey}}"}],"url":"{{baseUrl}}/api/v1/lab/scenarios"}},
+      {"name":"Activate completion 500","request":{"method":"POST","header":[{"key":"X-Lab-Admin-Key","value":"{{labAdminKey}}"}],"url":"{{baseUrl}}/api/v1/lab/scenarios/delivery_completion_500/activate"}},
+      {"name":"Random ticket","request":{"method":"POST","header":[{"key":"X-Lab-Admin-Key","value":"{{labAdminKey}}"}],"url":"{{baseUrl}}/api/v1/lab/scenarios/random"}},
+      {"name":"Reset scenarios","request":{"method":"POST","header":[{"key":"X-Lab-Admin-Key","value":"{{labAdminKey}}"}],"url":"{{baseUrl}}/api/v1/lab/scenarios/reset"}}
+    ]},
+    {"name":"Troubleshooting Cases","item":[
+      {"name":"401 missing token","request":{"method":"GET","url":"{{baseUrl}}/api/v1/deliveries/1"},"event":[{"listen":"test","script":{"exec":["pm.test('401', () => pm.response.to.have.status(401));"]}}]},
+      {"name":"404 unknown delivery","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{baseUrl}}/api/v1/deliveries/999999"}},
+      {"name":"422 invalid completion","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{token}}"},{"key":"Content-Type","value":"application/json"}],"url":"{{baseUrl}}/api/v1/deliveries/1/complete","body":{"mode":"raw","raw":"{}"}}},
+      {"name":"429 retry storm","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{token}}"},{"key":"X-Lab-Admin-Key","value":"{{labAdminKey}}"}],"url":"{{baseUrl}}/api/v1/deliveries/5/retry","description":"Activate retry_storm_rate_limit first; then this produces 429."}},
+      {"name":"503 warehouse configuration","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{baseUrl}}/api/v1/deliveries/2","description":"Activate warehouse_configuration_missing first. Delivery 2 belongs to warehouse 2."}}
+    ]}
+  ]
+}

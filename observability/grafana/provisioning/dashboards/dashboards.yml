@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: NOC Lab
+    folder: NOC Operations Lab
+    type: file
+    options: {path: /var/lib/grafana/dashboards}
+
