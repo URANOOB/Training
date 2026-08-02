@@ -100,7 +100,7 @@ docker compose exec api pytest -q
 
 ## Escenarios y práctica
 
-Ejecute `./scripts/scenario.ps1 list` para ver las claves y `random` para recibir un ticket sin causa raíz. Active uno de forma explícita con:
+Ejecute `./scripts/scenario.ps1 list` para ver las claves y sus títulos, y `random` para recibir un ticket sin causa raíz. Los archivos en `docs/challenges/` usan el formato `NN-clave_del_escenario.md`, por lo que el texto después de `NN-` es exactamente la clave que debe usar para activarlo. Active uno de forma explícita con:
 
 ```powershell
 ./scripts/scenario.ps1 activate delivery_completion_500

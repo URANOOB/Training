@@ -1,1 +1,62 @@
-{"uid":"auth","title":"Authentication","schemaVersion":39,"version":1,"panels":[{"type":"timeseries","title":"Login successes","targets":[{"expr":"sum(rate(http_requests_total{path=\"/api/v1/auth/login\",status=\"200\"}[5m]))"}]},{"type":"timeseries","title":"Login failures","targets":[{"expr":"sum(rate(authentication_failures_total[5m]))"}]},{"type":"timeseries","title":"401 responses","targets":[{"expr":"sum(rate(http_requests_total{status=\"401\"}[5m]))"}]},{"type":"timeseries","title":"403 responses","targets":[{"expr":"sum(rate(http_requests_total{status=\"403\"}[5m]))"}]},{"type":"stat","title":"Users blocked or suspended","targets":[{"expr":"sum(rate(http_requests_total{status=\"403\"}[5m]))"}]},{"type":"timeseries","title":"Attempts per minute","targets":[{"expr":"sum(rate(http_requests_total{path=\"/api/v1/auth/login\"}[1m])) * 60"}]}]}
+{
+    "uid": "auth",
+    "title": "Authentication",
+    "schemaVersion": 39,
+    "version": 1,
+    "panels": [
+        {
+            "type": "timeseries",
+            "title": "Login successes",
+            "targets": [
+                {
+                    "expr": "sum(rate(http_requests_total{path=\"/api/v1/auth/login\",status=\"200\"}[5m]))"
+                }
+            ]
+        },
+        {
+            "type": "timeseries",
+            "title": "Login failures",
+            "targets": [
+                {
+                    "expr": "sum(rate(authentication_failures_total[5m]))"
+                }
+            ]
+        },
+        {
+            "type": "timeseries",
+            "title": "401 responses",
+            "targets": [
+                {
+                    "expr": "sum(rate(http_requests_total{status=\"401\"}[5m]))"
+                }
+            ]
+        },
+        {
+            "type": "timeseries",
+            "title": "403 responses",
+            "targets": [
+                {
+                    "expr": "sum(rate(http_requests_total{status=\"403\"}[5m]))"
+                }
+            ]
+        },
+        {
+            "type": "stat",
+            "title": "Users blocked or suspended",
+            "targets": [
+                {
+                    "expr": "sum(rate(http_requests_total{status=\"403\"}[5m]))"
+                }
+            ]
+        },
+        {
+            "type": "timeseries",
+            "title": "Attempts per minute",
+            "targets": [
+                {
+                    "expr": "sum(rate(http_requests_total{path=\"/api/v1/auth/login\"}[1m])) * 60"
+                }
+            ]
+        }
+    ]
+}

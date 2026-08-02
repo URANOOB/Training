@@ -15,8 +15,17 @@ if ($metrics.status -ne 'success') { throw 'Prometheus metric query failed' }; W
 $grafanaUser=$env:GRAFANA_ADMIN_USER; if (-not $grafanaUser) { $grafanaUser='admin' }
 $grafanaPassword=$env:GRAFANA_ADMIN_PASSWORD; if (-not $grafanaPassword) { $grafanaPassword='noclabadmin' }
 $basic=[Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("${grafanaUser}:${grafanaPassword}"))
-$dashboards=Invoke-RestMethod 'http://localhost:3001/api/search?query=API%20Golden%20Signals' -Headers @{Authorization="Basic $basic"}
-if (-not ($dashboards | Where-Object {$_.title -eq 'API Golden Signals'})) { throw 'Grafana dashboard was not provisioned' }; Write-Host 'OK Grafana dashboard'
+$dashboards=$null
+for($attempt=1; $attempt -le 12; $attempt++) {
+  try {
+    $dashboards=Invoke-RestMethod 'http://localhost:3001/api/search?query=API%20Golden%20Signals' -Headers @{Authorization="Basic $basic"}
+    if ($dashboards | Where-Object {$_.title -eq 'API Golden Signals'}) { break }
+  } catch {
+    # Grafana can report healthy before its migrations and dashboard provisioning finish.
+  }
+  Start-Sleep -Seconds 3
+}
+if (-not ($dashboards | Where-Object {$_.title -eq 'API Golden Signals'})) { throw 'Grafana dashboard was not provisioned after waiting for startup' }; Write-Host 'OK Grafana dashboard'
 docker compose exec -T api python -m app.cli.scenarios activate retry_storm_rate_limit
 docker compose exec -T api python -m app.cli.scenarios deactivate retry_storm_rate_limit
 Write-Host 'OK scenario engine'

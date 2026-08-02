@@ -1,1 +1,88 @@
-{"uid":"incident-investigation","title":"Incident Investigation","schemaVersion":39,"version":1,"templating":{"list":[{"name":"warehouse_id","type":"textbox","query":""},{"name":"driver_id","type":"textbox","query":""},{"name":"delivery_id","type":"textbox","query":""},{"name":"request_id","type":"textbox","query":""}]},"panels":[{"type":"logs","title":"Recent API logs","datasource":"Loki","targets":[{"expr":"{container=~\".*api.*\"}"}]},{"type":"timeseries","title":"Errors grouped by code","targets":[{"expr":"sum by (code) (rate(http_errors_total[5m]))"}]},{"type":"logs","title":"Request ID search","datasource":"Loki","targets":[{"expr":"{container=~\".*api.*\"} |= \"$request_id\""}]},{"type":"timeseries","title":"Latency by endpoint","targets":[{"expr":"sum by (path) (rate(http_request_duration_seconds_sum[5m])) / sum by (path) (rate(http_request_duration_seconds_count[5m]))"}]},{"type":"stat","title":"Dependency state","targets":[{"expr":"dependency_health"}]},{"type":"stat","title":"Active incidents","targets":[{"expr":"active_incidents"}]}]}
+{
+    "uid": "incident-investigation",
+    "title": "Incident Investigation",
+    "schemaVersion": 39,
+    "version": 1,
+    "templating": {
+        "list": [
+            {
+                "name": "warehouse_id",
+                "type": "textbox",
+                "query": ""
+            },
+            {
+                "name": "driver_id",
+                "type": "textbox",
+                "query": ""
+            },
+            {
+                "name": "delivery_id",
+                "type": "textbox",
+                "query": ""
+            },
+            {
+                "name": "request_id",
+                "type": "textbox",
+                "query": ""
+            }
+        ]
+    },
+    "panels": [
+        {
+            "type": "logs",
+            "title": "Recent API logs",
+            "datasource": "Loki",
+            "targets": [
+                {
+                    "expr": "{container=~\".*api.*\"}"
+                }
+            ]
+        },
+        {
+            "type": "timeseries",
+            "title": "Errors grouped by code",
+            "targets": [
+                {
+                    "expr": "sum by (code) (rate(http_errors_total[5m]))"
+                }
+            ]
+        },
+        {
+            "type": "logs",
+            "title": "Request ID search",
+            "datasource": "Loki",
+            "targets": [
+                {
+                    "expr": "{container=~\".*api.*\"} |= \"$request_id\""
+                }
+            ]
+        },
+        {
+            "type": "timeseries",
+            "title": "Latency by endpoint",
+            "targets": [
+                {
+                    "expr": "sum by (path) (rate(http_request_duration_seconds_sum[5m])) / sum by (path) (rate(http_request_duration_seconds_count[5m]))"
+                }
+            ]
+        },
+        {
+            "type": "stat",
+            "title": "Dependency state",
+            "targets": [
+                {
+                    "expr": "dependency_health"
+                }
+            ]
+        },
+        {
+            "type": "stat",
+            "title": "Active incidents",
+            "targets": [
+                {
+                    "expr": "active_incidents"
+                }
+            ]
+        }
+    ]
+}

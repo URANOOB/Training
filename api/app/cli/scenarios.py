@@ -14,7 +14,10 @@ def main():
             ).order_by(
                 __import__("app.models", fromlist=["Incident"]).Incident.scenario_key
             ):
-                print(f"{x.scenario_key}: {'ACTIVE' if x.is_active else 'inactive'}")
+                print(
+                    f"{x.scenario_key} — {x.title}: "
+                    f"{'ACTIVE' if x.is_active else 'inactive'}"
+                )
         elif command in ("activate", "deactivate") and key:
             print(
                 f"{key}: {'ACTIVE' if set_active(db, key, command == 'activate').is_active else 'inactive'}"

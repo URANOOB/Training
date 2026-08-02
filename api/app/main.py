@@ -6,7 +6,8 @@ import uuid
 import redis
 from fastapi import Depends, FastAPI, Header, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, Response
+from fastapi.openapi.docs import get_redoc_html
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from prometheus_client import (
     Counter,
     Gauge,
@@ -57,7 +58,21 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="ParcelFlow NOC Training Lab", version="1.0.0", lifespan=lifespan)
+app = FastAPI(
+    title="ParcelFlow NOC Training Lab",
+    version="1.0.0",
+    lifespan=lifespan,
+    redoc_url=None,
+)
+
+
+@app.get("/redoc", include_in_schema=False)
+async def redoc_html() -> HTMLResponse:
+    return get_redoc_html(
+        openapi_url=app.openapi_url,
+        title=f"{app.title} - ReDoc",
+        redoc_js_url="https://cdn.jsdelivr.net/npm/redoc@2.5.0/bundles/redoc.standalone.js",
+    )
 
 
 @app.middleware("http")
