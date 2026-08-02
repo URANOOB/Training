@@ -297,9 +297,11 @@ def warehouse_health(
         raise ApiError(404, "WAREHOUSE_NOT_FOUND", "Warehouse was not found")
     return {
         "warehouse_id": warehouse_id,
-        "status": "degraded"
-        if active(db, "warehouse_configuration_missing") and warehouse_id == 2
-        else "healthy",
+        "status": (
+            "degraded"
+            if active(db, "warehouse_configuration_missing") and warehouse_id == 2
+            else "healthy"
+        ),
     }
 
 

@@ -1,6 +1,13 @@
 $ErrorActionPreference='Stop'
 $checks=@('http://localhost:8000/health/live','http://localhost:8000/docs','http://localhost:9090/-/healthy','http://localhost:3001/api/health','http://localhost:3100/ready','http://localhost:3000/api/health','http://localhost:8080')
-foreach($url in $checks) { Invoke-WebRequest $url -UseBasicParsing *> $null; Write-Host "OK $url" }
+foreach($url in $checks) {
+  $ready=$false
+  for($attempt=1; $attempt -le 12; $attempt++) {
+    try { Invoke-WebRequest $url -UseBasicParsing *> $null; $ready=$true; break } catch { Start-Sleep -Seconds 3 }
+  }
+  if(-not $ready) { throw "Smoke test failed: $url did not become ready." }
+  Write-Host "OK $url"
+}
 $login=Invoke-RestMethod http://localhost:8000/api/v1/auth/login -Method Post -ContentType application/json -Body '{"email":"support@noclab.local","password":"training123"}'
 if (-not $login.access_token) { throw 'Login smoke test failed' }; Write-Host 'OK login'
 $metrics=Invoke-RestMethod 'http://localhost:9090/api/v1/query?query=http_requests_total'

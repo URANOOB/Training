@@ -13,8 +13,8 @@ def run_migrations_online():
         else context.engine_from_config(
             context.config.get_section(context.config.config_ini_section),
             prefix="sqlalchemy.",
-        ).connect() as connection
-    ):
+        ).connect()
+    ) as connection:
         context.configure(connection=connection, target_metadata=target_metadata)
         with context.begin_transaction():
             context.run_migrations()

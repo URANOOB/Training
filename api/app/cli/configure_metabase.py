@@ -3,6 +3,7 @@
 import json
 import os
 import time
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 
@@ -26,8 +27,10 @@ def call(
     return json.loads(urlopen(request, timeout=15).read() or b"{}")
 
 
-def records(value: dict) -> list[dict]:
-    return value.get("data", value if isinstance(value, list) else [])
+def records(value: dict | list[dict]) -> list[dict]:
+    if isinstance(value, list):
+        return value
+    return value.get("data", [])
 
 
 def native_card(
@@ -56,21 +59,27 @@ def dashboard(name: str, collection_id: int, card_ids: list[int], token: str) ->
     dashboards = records(call("/dashboard", token=token))
     for item in dashboards:
         if item.get("name") == name and item.get("collection_id") == collection_id:
-            return
-    created = call(
-        "/dashboard", "POST", {"name": name, "collection_id": collection_id}, token
-    )
+            dashboard_id = int(item["id"])
+            break
+    else:
+        created = call(
+            "/dashboard", "POST", {"name": name, "collection_id": collection_id}, token
+        )
+        dashboard_id = int(created["id"])
     cards = [
         {
-            "id": card_id,
+            "id": -(index + 1),
+            "card_id": card_id,
             "col": index % 3 * 8,
             "row": index // 3 * 6,
-            "sizeX": 8,
-            "sizeY": 6,
+            "size_x": 8,
+            "size_y": 6,
+            "parameter_mappings": [],
+            "visualization_settings": {},
         }
         for index, card_id in enumerate(card_ids)
     ]
-    call(f"/dashboard/{created['id']}/cards", "POST", {"cards": cards}, token)
+    call(f"/dashboard/{dashboard_id}/cards", "PUT", {"cards": cards}, token)
 
 
 def main() -> None:
@@ -84,32 +93,42 @@ def main() -> None:
         raise SystemExit("Metabase did not become ready")
 
     if properties.get("setup-token"):
-        call(
-            "/setup",
-            "POST",
-            {
-                "token": properties["setup-token"],
-                "user": {
-                    "first_name": "NOC",
-                    "last_name": "Admin",
-                    "email": os.getenv("METABASE_ADMIN_EMAIL", "admin@noclab.local"),
-                    "password": os.getenv("METABASE_ADMIN_PASSWORD", "noclabadmin123"),
-                },
-                "prefs": {"site_name": "NOC Operations Lab"},
-                "database": {
-                    "engine": "postgres",
-                    "name": DATABASE_NAME,
-                    "details": {
-                        "host": "postgres",
-                        "port": 5432,
-                        "dbname": os.getenv("POSTGRES_DB", "noclab"),
-                        "user": os.getenv("POSTGRES_USER", "noc_app"),
-                        "password": os.getenv("POSTGRES_PASSWORD", "noc_app_password"),
-                        "ssl": False,
+        try:
+            call(
+                "/setup",
+                "POST",
+                {
+                    "token": properties["setup-token"],
+                    "user": {
+                        "first_name": "NOC",
+                        "last_name": "Admin",
+                        "email": os.getenv(
+                            "METABASE_ADMIN_EMAIL", "admin@noclab.local"
+                        ),
+                        "password": os.getenv(
+                            "METABASE_ADMIN_PASSWORD", "noclabadmin123"
+                        ),
+                    },
+                    "prefs": {"site_name": "NOC Operations Lab"},
+                    "database": {
+                        "engine": "postgres",
+                        "name": DATABASE_NAME,
+                        "details": {
+                            "host": "postgres",
+                            "port": 5432,
+                            "dbname": os.getenv("POSTGRES_DB", "noclab"),
+                            "user": os.getenv("POSTGRES_USER", "noc_app"),
+                            "password": os.getenv(
+                                "POSTGRES_PASSWORD", "noc_app_password"
+                            ),
+                            "ssl": False,
+                        },
                     },
                 },
-            },
-        )
+            )
+        except HTTPError as exc:
+            if exc.code != 403:
+                raise
 
     token = call(
         "/session",
@@ -140,7 +159,26 @@ def main() -> None:
         None,
     )
     if not database:
-        raise SystemExit("Metabase database connection was not created")
+        database = call(
+            "/database",
+            "POST",
+            {
+                "name": DATABASE_NAME,
+                "engine": "postgres",
+                "details": {
+                    "host": "postgres",
+                    "port": 5432,
+                    "dbname": os.getenv("POSTGRES_DB", "noclab"),
+                    "user": os.getenv("POSTGRES_USER", "noc_app"),
+                    "password": os.getenv("POSTGRES_PASSWORD", "noc_app_password"),
+                    "ssl": False,
+                },
+                "is_full_sync": True,
+                "is_on_demand": False,
+                "auto_run_queries": True,
+            },
+            token,
+        )
 
     operations = [
         ("Total deliveries", "SELECT count(*) AS total_deliveries FROM deliveries"),
@@ -163,7 +201,7 @@ def main() -> None:
         ),
         (
             "Delivery trend by day",
-            "SELECT created_at::date AS day,count(*) AS deliveries FROM deliveries GROUP BY day ORDER BY day",
+            "SELECT created_at::date AS report_date,count(*) AS deliveries FROM deliveries GROUP BY report_date ORDER BY report_date",
         ),
         (
             "Top failure reasons",

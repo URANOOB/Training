@@ -80,9 +80,11 @@ def main(reset: bool = False):
                     user_id=u.id if u else None,
                     warehouse_id=(i % 5) + 1,
                     external_code=f"DRV{i + 1:04d}",
-                    status="suspended"
-                    if i == 7
-                    else ("inactive" if i % 31 == 0 else "active"),
+                    status=(
+                        "suspended"
+                        if i == 7
+                        else ("inactive" if i % 31 == 0 else "active")
+                    ),
                     vehicle_type=("van" if i % 3 else "car"),
                     last_seen_at=now - timedelta(minutes=rng.randint(1, 800)),
                 )
@@ -106,9 +108,9 @@ def main(reset: bool = False):
                     status=status,
                     scheduled_start=start,
                     actual_start=start + timedelta(minutes=rng.randint(0, 55)),
-                    completed_at=start + timedelta(hours=5)
-                    if status == "completed"
-                    else None,
+                    completed_at=(
+                        start + timedelta(hours=5) if status == "completed" else None
+                    ),
                 )
             )
         db.add_all(routes)
@@ -145,15 +147,19 @@ def main(reset: bool = False):
                     priority="express" if i % 12 == 0 else "standard",
                     photo_required=i % 5 == 0,
                     signature_required=i % 7 == 0,
-                    attempted_at=created + timedelta(hours=2)
-                    if status not in ("pending", "assigned")
-                    else None,
-                    completed_at=created + timedelta(hours=1 if i % 257 == 0 else 5)
-                    if status == "delivered"
-                    else None,
-                    failure_reason="recipient_unavailable"
-                    if status == "failed"
-                    else None,
+                    attempted_at=(
+                        created + timedelta(hours=2)
+                        if status not in ("pending", "assigned")
+                        else None
+                    ),
+                    completed_at=(
+                        created + timedelta(hours=1 if i % 257 == 0 else 5)
+                        if status == "delivered"
+                        else None
+                    ),
+                    failure_reason=(
+                        "recipient_unavailable" if status == "failed" else None
+                    ),
                     created_at=created,
                 )
             )
@@ -168,9 +174,9 @@ def main(reset: bool = False):
                     barcode=f"PKG{i:08d}",
                     weight_kg=round(0.1 + rng.random() * 12, 2),
                     fragile=i % 17 == 0,
-                    scanned_at=None
-                    if i % 89 == 0
-                    else d.created_at + timedelta(minutes=10),
+                    scanned_at=(
+                        None if i % 89 == 0 else d.created_at + timedelta(minutes=10)
+                    ),
                 )
             )
             if i < 5000:
